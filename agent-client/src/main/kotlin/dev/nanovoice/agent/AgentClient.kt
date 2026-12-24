@@ -36,11 +36,15 @@ data class ActionOutcome(val ok: Boolean, val detail: String)
 /** A photo sent with a message: [mime] is image/jpeg, image/png or image/webp; the server takes up to 1.5 MB. */
 class AgentImage(val mime: String, val bytes: ByteArray)
 
+/** A file of the agent that is not a picture (a PDF, a table): its type as the server guessed it from the name. */
+class AgentDocument(val mime: String, val bytes: ByteArray)
+
 /**
- * A file the agent sent: [image] when it is a picture the chat can show (a chart, a photo), otherwise only its [name]
- * came, because the app opens no other files or because it was [tooBig].
+ * A file the agent sent: [image] when it is a picture the chat can show (a chart, a photo), [document] when it is
+ * another file the chat keeps to open with another app or save; otherwise only its [name] came, because it was
+ * [tooBig] or the server sent no data.
  */
-class AgentFile(val name: String, val image: AgentImage?, val tooBig: Boolean = false)
+class AgentFile(val name: String, val image: AgentImage?, val tooBig: Boolean = false, val document: AgentDocument? = null)
 
 /**
  * The request of the user an action belongs to: [replyTo] is its message id, [image] the photo sent with it, if any.

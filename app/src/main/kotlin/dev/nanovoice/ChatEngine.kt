@@ -139,7 +139,8 @@ class ChatEngine(
     private suspend fun FlowCollector<ReplySnapshot>.askAgent(text: String, image: AgentImage? = null) {
         val events = agent.ask(text, image)
         if (events == null) {
-            emit(ReplySnapshot(phrases.notUnderstood))
+            // Failed, so the reply offers "Controlla il collegamento", which opens the server settings.
+            emit(ReplySnapshot(phrases.assistantNotConnected, failed = true))
             return
         }
         val reply = StringBuilder()

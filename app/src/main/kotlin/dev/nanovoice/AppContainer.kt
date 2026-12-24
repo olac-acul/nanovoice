@@ -34,6 +34,7 @@ import java.util.Locale
 
 /** Manual dependency injection. Italian is the only supported locale for now. */
 class AppContainer(context: Context) {
+    val appContext: Context = context.applicationContext
     /** The application's context, for what runs after construction (model downloads). */
     private val app: Context = context.applicationContext
 
@@ -122,7 +123,8 @@ class AppContainer(context: Context) {
     val voices = VoiceLibrary(File(context.filesDir, "tts")).also { it.removeUnknownVoices() }
 
     /** The conversation on screen, kept across restarts of the app (private files, no backup). */
-    val chatStore = ChatStore(File(context.filesDir, "chat/conversation.json"))
+    val receivedFiles = ReceivedFiles(ReceivedFiles.folderIn(context.filesDir))
+    val chatStore = ChatStore(File(context.filesDir, "chat/conversation.json"), receivedFiles)
     val inbox = Inbox(File(context.filesDir, "chat/alerts.json"), scope)
 
     /** Files the agent sends on its own, kept until the app's chat shows them (never in a backup, as the chat). */
@@ -145,7 +147,15 @@ class AppContainer(context: Context) {
 
     /** The app's own updates from its GitHub releases ("Aggiornamenti"). */
     val updates = AppUpdates(context.applicationContext, scope).also { it.checkIfDue() }
-    val push = PushController(context, settingsStore)
+    private val power = context.getSystemService(android.os.PowerManager::class.java)
+    private val pushWake = dev.nanovoice.push.WakeUp(scope, connection.status, connection::retryNow, hold = { maxMs ->
+        val lock = power?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "NanoVoice:push-wake")
+        lock?.setReferenceCounted(false)
+        lock?.acquire(maxMs)
+        val release: () -> Unit = { if (lock?.isHeld == true) lock.release() }
+        release
+    })
+    val push = PushController(context, settingsStore, pushWake::onWake)
 
     init {
         // The wake word listener follows its setting. Started here it may be refused (the process was started in the

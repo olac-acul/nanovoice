@@ -22,8 +22,10 @@ import java.time.ZoneOffset
  * Changes events in the phone's calendar provider. The calendars synced by DAVx5 (Nextcloud) or another sync app are
  * marked dirty and carried to their server by it. All-day events are stored at UTC midnight, as the provider requires.
  */
-class AndroidCalendarEditor(context: Context, private val clock: Clock = Clock.systemDefaultZone()) : CalendarEditor {
+class AndroidCalendarEditor(context: Context, private val clockNow: () -> Clock = ::phoneClock) : CalendarEditor {
     private val context = context.applicationContext
+    /** Asked at every use: an event approved "alle 10" is written at 10 in the zone the phone is in now. */
+    private val clock: Clock get() = clockNow()
 
     override fun permitted(): Boolean =
         context.checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED &&

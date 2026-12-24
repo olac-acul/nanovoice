@@ -41,6 +41,8 @@ data class AppSettings(
     val wakeWord: Boolean = false,
     /** Transcribe each utterance again with Parakeet (if downloaded): more accurate than Vosk alone. */
     val accurateStt: Boolean = true,
+    /** A vibration and a beep when the microphone opens, a beep when it closes, in the app's chat (always in the sheet). */
+    val listeningCues: Boolean = true,
     /** What the agent may do on the phone, beyond timers, alarms, apps and calls (see PhoneActionHandler). */
     val phoneControls: Boolean = true,
     val phoneLinks: Boolean = true,
@@ -89,6 +91,7 @@ fun AppSettings.withChanges(baseline: AppSettings, edited: AppSettings): AppSett
     linkPreviews = if (edited.linkPreviews != baseline.linkPreviews) edited.linkPreviews else linkPreviews,
     wakeWord = if (edited.wakeWord != baseline.wakeWord) edited.wakeWord else wakeWord,
     accurateStt = if (edited.accurateStt != baseline.accurateStt) edited.accurateStt else accurateStt,
+    listeningCues = if (edited.listeningCues != baseline.listeningCues) edited.listeningCues else listeningCues,
     phoneControls = if (edited.phoneControls != baseline.phoneControls) edited.phoneControls else phoneControls,
     phoneLinks = if (edited.phoneLinks != baseline.phoneLinks) edited.phoneLinks else phoneLinks,
     phoneDrafts = if (edited.phoneDrafts != baseline.phoneDrafts) edited.phoneDrafts else phoneDrafts,
@@ -130,6 +133,7 @@ class SecureSettingsStore(context: Context) : SettingsStore {
             .putBoolean(KEY_PREVIEWS, settings.linkPreviews)
             .putBoolean(KEY_WAKE, settings.wakeWord)
             .putBoolean(KEY_ACCURATE_STT, settings.accurateStt)
+            .putBoolean(KEY_LISTENING_CUES, settings.listeningCues)
             .putBoolean(KEY_PHONE_CONTROLS, settings.phoneControls)
             .putBoolean(KEY_PHONE_LINKS, settings.phoneLinks)
             .putBoolean(KEY_PHONE_DRAFTS, settings.phoneDrafts)
@@ -161,6 +165,7 @@ class SecureSettingsStore(context: Context) : SettingsStore {
         linkPreviews = prefs.getBoolean(KEY_PREVIEWS, true),
         wakeWord = prefs.getBoolean(KEY_WAKE, false),
         accurateStt = prefs.getBoolean(KEY_ACCURATE_STT, true),
+        listeningCues = prefs.getBoolean(KEY_LISTENING_CUES, true),
         phoneControls = prefs.getBoolean(KEY_PHONE_CONTROLS, true),
         phoneLinks = prefs.getBoolean(KEY_PHONE_LINKS, true),
         phoneDrafts = prefs.getBoolean(KEY_PHONE_DRAFTS, true),
@@ -219,6 +224,7 @@ class SecureSettingsStore(context: Context) : SettingsStore {
         const val KEY_PREVIEWS = "link_previews"
         const val KEY_WAKE = "wake_word"
         const val KEY_ACCURATE_STT = "accurate_stt"
+        const val KEY_LISTENING_CUES = "listening_cues"
         const val KEY_PHONE_CONTROLS = "phone_controls"
         const val KEY_PHONE_LINKS = "phone_links"
         const val KEY_PHONE_DRAFTS = "phone_drafts"

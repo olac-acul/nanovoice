@@ -1,5 +1,6 @@
 package dev.nanovoice
 
+import dev.nanovoice.agent.AgentDocument
 import dev.nanovoice.agent.AgentFile
 import dev.nanovoice.agent.AgentImage
 import kotlinx.coroutines.CoroutineDispatcher
@@ -102,6 +103,10 @@ internal fun encodePendingFile(file: AgentFile): String = buildJsonObject {
         put("mime", it.mime)
         put("data", Base64.getEncoder().encodeToString(it.bytes))
     }
+    file.document?.let {
+        put("documentMime", it.mime)
+        put("documentData", Base64.getEncoder().encodeToString(it.bytes))
+    }
 }.toString()
 
 internal fun decodePendingFile(text: String): AgentFile? {
@@ -111,5 +116,8 @@ internal fun decodePendingFile(text: String): AgentFile? {
     val mime = str("mime")
     val data = str("data")?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
     val image = if (mime != null && data != null) AgentImage(mime, data) else null
-    return AgentFile(name, image, tooBig = (root["tooBig"] as? JsonPrimitive)?.booleanOrNull ?: false)
+    val documentMime = str("documentMime")
+    val documentData = str("documentData")?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
+    val document = if (documentMime != null && documentData != null) AgentDocument(documentMime, documentData) else null
+    return AgentFile(name, image, tooBig = (root["tooBig"] as? JsonPrimitive)?.booleanOrNull ?: false, document = document)
 }

@@ -7,4 +7,6 @@
     <cache-path name="shared" path="shared/" />
     <!-- An update of the app downloaded from GitHub, handed to Android's installer (replaced by the next one). -->
     <cache-path name="updates" path="updates/" />
+    <!-- The files the agent sent that are not pictures, handed to another app with "Apri" (while the chat shows them). -->
+    <files-path name="received" path="chat/received/" />
 </paths>

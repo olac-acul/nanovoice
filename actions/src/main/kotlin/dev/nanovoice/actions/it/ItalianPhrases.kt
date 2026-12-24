@@ -109,7 +109,8 @@ object ItalianPhrases : SpokenPhrases {
     override fun alarmSnoozed(minutes: Int?) =
         if (minutes == null) "Sveglia posticipata." else "Sveglia posticipata di $minutes ${if (minutes == 1) "minuto" else "minuti"}."
     override val askTimerDuration = "Per quanto tempo?"
-    override val notUnderstood = "Non so ancora rispondere a questo."
+    override val assistantNotConnected =
+        "Per questo mi serve l'assistente, che non è ancora collegato. Tocca «Configura» in alto."
     override fun media(command: dev.nanovoice.core.PhoneAction.MediaCommand) = when (command) {
         dev.nanovoice.core.PhoneAction.MediaCommand.Play -> "Faccio partire la musica."
         dev.nanovoice.core.PhoneAction.MediaCommand.Pause -> "Metto in pausa."
@@ -155,7 +156,7 @@ object ItalianPhrases : SpokenPhrases {
     override val noNotesApp = "Nextcloud Notes non è installato."
     override val requestInterrupted = "Risposta interrotta."
     override fun fileNotShown(name: String, tooBig: Boolean) =
-        if (tooBig) "L'assistente ha mandato l'immagine «$name», troppo grande da mostrare qui." else "L'assistente ha mandato il file «$name», che l'app non può aprire."
+        if (tooBig) "L'assistente ha mandato il file «$name», troppo grande per l'app: chiedigli di mandartelo in un altro modo." else "L'assistente ha mandato il file «$name», che l'app non può aprire."
     // None masculine or feminine: the app does not know who is using it. Statements, not questions to answer: the line
     // sits above the request just made. Mostly the time of day; now and then the weekday, a lighter line, or the pause.
     private val withCharacter = listOf(
@@ -198,5 +199,5 @@ object ItalianPhrases : SpokenPhrases {
     override val newConversationFailed = "Il server non ha avviato una nuova conversazione: l'assistente ricorda ancora la precedente. Riprova quando c'è collegamento."
     override val startedOver = "Nuova conversazione"
 
-    override val fixedPhrases get() = listOf(askTimerDuration, askAlarmTime, notUnderstood, timerTooLong, timerNoApp, timerDenied, alarmNoApp, alarmDenied, callingNumber, contactsPermissionNeeded, dialerNotFound)
+    override val fixedPhrases get() = listOf(askTimerDuration, askAlarmTime, assistantNotConnected, timerTooLong, timerNoApp, timerDenied, alarmNoApp, alarmDenied, callingNumber, contactsPermissionNeeded, dialerNotFound)
 }

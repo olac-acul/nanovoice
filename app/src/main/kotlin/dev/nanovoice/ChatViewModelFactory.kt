@@ -23,5 +23,8 @@ fun chatViewModelFactory(container: AppContainer, sheet: Boolean = false) = obje
         inbox = container.inbox.takeUnless { sheet },
         fileInbox = container.fileInbox.takeUnless { sheet },
         sheet = sheet,
+        // Always in the assistant sheet (called without looking); in the app's chat as the setting says.
+        cues = ToneCues(container.appContext) { sheet || container.settingsStore.settings.value.listeningCues },
+        receivedFiles = container.receivedFiles.takeUnless { sheet },
     ) as T
 }

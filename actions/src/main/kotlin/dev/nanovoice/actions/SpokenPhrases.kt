@@ -82,7 +82,8 @@ interface SpokenPhrases {
     val locationUnavailable: String
     val notificationAccessNeeded: String
     val noNotifications: String
-    val notUnderstood: String
+    /** A request only the assistant can answer, with no server set up: says what to do, not "I can't". */
+    val assistantNotConnected: String
 
     /** Shown when the server could not start a new conversation. */
     val newConversationFailed: String

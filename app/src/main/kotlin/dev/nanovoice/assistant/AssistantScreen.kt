@@ -146,7 +146,7 @@ fun AssistantScreen(
                         text = when {
                             voice.error != null -> stringResource(sttErrorText(voice.error!!))
                             voice.listening && voice.finishing -> stringResource(R.string.voice_transcribing)
-                            voice.listening -> voice.partial.ifEmpty { stringResource(R.string.voice_listening) }
+                            voice.listening -> voice.partial.ifEmpty { stringResource(if (voice.ready) R.string.voice_listening else R.string.voice_getting_ready) }
                             speaking -> stringResource(R.string.voice_speaking)
                             else -> stringResource(R.string.assistant_tap_to_speak)
                         },

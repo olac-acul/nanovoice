@@ -58,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -496,15 +497,19 @@ private fun MessageBubble(
     val sideTop = if (startsGroup) big else small
     val shape = if (user) RoundedCornerShape(topStart = big, topEnd = sideTop, bottomStart = big, bottomEnd = small)
     else RoundedCornerShape(topStart = sideTop, topEnd = big, bottomStart = small, bottomEnd = big)
-    val content = if (user) colors.onPrimaryContainer else colors.onSurface
+    // A reply that is no answer (server unreachable, interrupted): marked by colour and by a sign and a word, so it
+    // still reads as an error when rereading the chat, after "Riprova" has gone.
+    val failed = !user && message.failed
+    val content = if (user) colors.onPrimaryContainer else if (failed) colors.onSurfaceVariant else colors.onSurface
     val metaColor = content.copy(alpha = 0.6f)
+    val failedLabel = stringResource(R.string.msg_failed_label)
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
         Box {
             Surface(
                 shape = shape,
                 color = if (user) colors.primaryContainer else colors.surfaceContainer,
                 contentColor = content,
-                border = if (user) null else BorderStroke(1.dp, colors.outlineVariant),
+                border = if (user) null else BorderStroke(1.dp, if (failed) colors.error else colors.outlineVariant),
                 modifier = Modifier
                     .widthIn(max = maxWidth)
                     .clip(shape)
@@ -514,11 +519,21 @@ private fun MessageBubble(
                     .semantics { onLongClick(moreLabel) { menu = true; true } },
             ) {
                 Column {
+                    if (failed) {
+                        Text(
+                            "!  $failedLabel",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.error,
+                            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                        )
+                    }
                     message.quote?.let { QuoteLine(it, content, Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp)) }
                     message.image?.let {
                         if (user) SentPhoto(it, message.photo, onLongPress = { menu = true }, onAttachAgain = actions.attachAgain)
                         else AgentPicture(it, message.photo, onLongPress = { menu = true })
                     }
+                    message.file?.let { ReceivedFileCard(it, content) }
                     // With a link preview the time goes under it, as messaging apps do; otherwise at the end of the text.
                     val link = remember(message.text) { if (previewsOn) firstUrl(message.text) else null }
                     if (message.text.isNotEmpty()) {
@@ -701,6 +716,58 @@ private fun AgentPicture(preview: ImageBitmap, full: AgentImage?, onLongPress: (
             onShare = { sharePicture(context, preview, full) },
             description = stringResource(R.string.picture_from_agent),
         )
+    }
+}
+
+/**
+ * A file of the agent that is not a picture (a PDF, a table): its name and size, "Apri" to hand it to an app of the
+ * phone that opens that kind of file, "Salva" to copy it where the person chooses (Download, a cloud folder).
+ */
+@Composable
+private fun ReceivedFileCard(file: ReceivedFile, content: Color) {
+    val context = LocalContext.current
+    val savedText = stringResource(R.string.file_saved)
+    val notSavedText = stringResource(R.string.file_not_saved)
+    val save = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument(file.mime),
+    ) { target ->
+        if (target == null) return@rememberLauncherForActivityResult
+        val ok = runCatching {
+            val source = receivedFileOf(context, file) ?: error("gone")
+            context.contentResolver.openOutputStream(target)?.use { out -> source.inputStream().use { it.copyTo(out) } } ?: error("no stream")
+        }.isSuccess
+        android.widget.Toast.makeText(context, if (ok) savedText else notSavedText, android.widget.Toast.LENGTH_SHORT).show()
+    }
+    Column(Modifier.padding(start = 12.dp, end = 8.dp, top = 10.dp)) {
+        Text(file.name, style = MaterialTheme.typography.titleSmall, color = content, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            stringResource(R.string.file_from_agent, humanSize(file.size)),
+            style = MaterialTheme.typography.bodySmall,
+            color = content.copy(alpha = 0.7f),
+        )
+        Row {
+            TextButton(onClick = { openReceivedFile(context, file) }) { Text(stringResource(R.string.file_open)) }
+            TextButton(onClick = { runCatching { save.launch(file.name) } }) { Text(stringResource(R.string.file_save)) }
+        }
+    }
+}
+
+private fun receivedFileOf(context: Context, file: ReceivedFile): java.io.File? =
+    ReceivedFiles.resolve(ReceivedFiles.folderIn(context.filesDir), file)
+
+/** Hands the file to an app that opens its type, with a read permission for that app only. */
+private fun openReceivedFile(context: Context, file: ReceivedFile) {
+    val source = receivedFileOf(context, file)
+    if (source == null) {
+        android.widget.Toast.makeText(context, R.string.file_gone, android.widget.Toast.LENGTH_SHORT).show()
+        return
+    }
+    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.photos", source)
+    val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, file.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    try {
+        context.startActivity(Intent.createChooser(view, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: android.content.ActivityNotFoundException) {
+        android.widget.Toast.makeText(context, R.string.file_no_app, android.widget.Toast.LENGTH_LONG).show()
     }
 }
 

@@ -642,7 +642,7 @@ private fun VoiceCaption(voice: VoiceUiState, speaking: Boolean, action: OrbActi
     // Each step says what is going on: listening, working out the words, waiting for the answer, reading it out.
     val text = when {
         voice.error != null && action == OrbAction.Listen -> stringResource(sttErrorText(voice.error))
-        action == OrbAction.Finish -> voice.partial.ifEmpty { stringResource(R.string.voice_listening_tap) }
+        action == OrbAction.Finish -> voice.partial.ifEmpty { stringResource(if (voice.ready) R.string.voice_listening_tap else R.string.voice_getting_ready) }
         voice.listening && voice.finishing -> stringResource(R.string.voice_transcribing)
         action == OrbAction.Cancel && speaking -> stringResource(R.string.voice_speaking_tap)
         action == OrbAction.Cancel -> stringResource(R.string.voice_waiting_tap)

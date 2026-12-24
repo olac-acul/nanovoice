@@ -198,7 +198,9 @@ class ChatEngineTest {
 
     @Test fun noServerConfigured() {
         agentReply = null
-        assertEquals("Non so ancora rispondere a questo.", say("riassumimi le email"))
+        val reply = runBlocking { engine.respond("riassumimi le email").toList() }.last()
+        assertEquals(ItalianPhrases.assistantNotConnected, reply.text)
+        assertTrue(reply.failed) // so "Controlla il collegamento" shows under it
     }
 
     @Test fun serverUnreachableShowsErrorAndLocalStillWorks() {

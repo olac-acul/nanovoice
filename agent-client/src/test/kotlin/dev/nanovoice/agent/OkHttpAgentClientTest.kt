@@ -88,7 +88,7 @@ class OkHttpAgentClientTest {
         assertEquals("hello", hello["type"]!!.jsonPrimitive.content)
         assertEquals("1", hello["protocol"]!!.jsonPrimitive.content)
         assertEquals(listOf("set_timer", "tell_time"), hello["capabilities"]!!.jsonArray.map { it.jsonPrimitive.content })
-        assertEquals(listOf("image"), hello["shows"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf("image", "file"), hello["shows"]!!.jsonArray.map { it.jsonPrimitive.content })
         waitConnected(c)
     }
 
@@ -116,6 +116,22 @@ class OkHttpAgentClientTest {
         val file = runBlocking { alone.await() }
         assertEquals("verbale.pdf", file.name)
         assertEquals(null, file.image)
+        assertEquals(null, file.document)
+    }
+
+    @Test fun aDocumentOfTheAgentComesWithItsDataAndType() {
+        val c = client()
+        val ws = serverSocket()
+        next() // hello
+        waitConnected(c)
+        val alone = scope.async { withTimeout(5_000) { c.files.first() } }
+        val pdf = "%PDF-1.7".toByteArray()
+        val data = java.util.Base64.getEncoder().encodeToString(pdf)
+        ws.send("""{"type":"file","name":"spese.pdf","size":8,"mime":"application/pdf","data":"$data"}""")
+        val file = runBlocking { alone.await() }
+        assertEquals(null, file.image)
+        assertEquals("application/pdf", file.document!!.mime)
+        assertTrue(file.document!!.bytes.contentEquals(pdf))
     }
 
     @Test fun streamsDeltasUntilDone() {

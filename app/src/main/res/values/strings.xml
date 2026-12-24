@@ -149,6 +149,14 @@
     <string name="status_unauthorized">L\'assistente ha rifiutato il collegamento: riabbina il telefono</string>
     <string name="banner_unauthorized">Il collegamento va rifatto</string>
     <string name="banner_pair_again">Riabbina</string>
+    <string name="msg_failed_label">Non riuscita</string>
+    <string name="file_from_agent">File dell\'assistente · %1$s</string>
+    <string name="file_open">Apri</string>
+    <string name="file_save">Salva</string>
+    <string name="file_saved">File salvato</string>
+    <string name="file_not_saved">Non sono riuscito a salvare il file</string>
+    <string name="file_gone">Il file non c\'è più sul telefono</string>
+    <string name="file_no_app">Nessuna app del telefono apre questo tipo di file: salvalo e aprilo dal gestore dei file.</string>
     <string name="server_unauthorized_help">Il server risponde ma non accetta più il codice di questo telefono: forse è stato cambiato dal pannello, o il telefono è stato abbinato di nuovo altrove. Nel pannello di gestione apri la pagina «Phone», premi «Pair the app with a QR code» e inquadra il codice con «Scansiona il QR del pannello» qui sotto.</string>
     <string name="token_invalid">Il token può contenere solo lettere, cifre e simboli, senza spazi.</string>
     <string name="voice_hold">Tocca il cerchio per parlare</string>
@@ -158,6 +166,9 @@
     <string name="voice_speaking_tap">Parlo… tocca il cerchio per fermarmi</string>
     <string name="voice_release">Rilascia per inviare</string>
     <string name="voice_listening">Ascolto…</string>
+    <string name="voice_getting_ready">Un attimo…</string>
+    <string name="listening_cues_label">Suoni dell\'ascolto</string>
+    <string name="listening_cues_hint">Una vibrazione e un suono breve quando puoi cominciare a parlare, un suono quando ho smesso di ascoltare. Nel pannello dell\'assistente ci sono sempre; il volume è quello dei suoni di sistema.</string>
     <string name="voice_thinking">Ci penso…</string>
     <string name="voice_speaking">Parlo…</string>
     <string name="voice_stop">Ferma</string>

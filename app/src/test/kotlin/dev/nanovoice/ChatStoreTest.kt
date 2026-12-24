@@ -13,6 +13,7 @@ class ChatStoreTest {
             StoredMessage(4, "cos'è?", fromUser = true, time = 4_000, barcode = "[codice a barre: 123]", preview = byteArrayOf(1, 2, 3)),
             StoredMessage(5, "Risposta interrotta.", fromUser = false, time = 5_000, failed = true),
             StoredMessage(6, "di prima", fromUser = true, time = 500, earlier = true),
+            StoredMessage(7, "", fromUser = false, time = 6_000, file = ReceivedFile("a1/spese.pdf", "spese.pdf", 2048, "application/pdf")),
         )
         val back = decodeChat(encodeChat(messages))
         assertEquals(messages.map { it.copy(preview = null) }, back.map { it.copy(preview = null) })

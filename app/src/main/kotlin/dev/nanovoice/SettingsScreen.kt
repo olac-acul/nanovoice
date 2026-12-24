@@ -154,6 +154,7 @@ fun SettingsScreen(
     var previews by remember { mutableStateOf(initial.linkPreviews) }
     var wake by remember { mutableStateOf(initial.wakeWord) }
     var accurate by remember { mutableStateOf(initial.accurateStt) }
+    var cues by remember { mutableStateOf(initial.listeningCues) }
     var phoneControls by remember { mutableStateOf(initial.phoneControls) }
     var phoneLinks by remember { mutableStateOf(initial.phoneLinks) }
     var phoneDrafts by remember { mutableStateOf(initial.phoneDrafts) }
@@ -196,6 +197,7 @@ fun SettingsScreen(
             linkPreviews = previews,
             wakeWord = wake,
             accurateStt = accurate,
+            listeningCues = cues,
             phoneControls = phoneControls,
             phoneLinks = phoneLinks,
             phoneDrafts = phoneDrafts,
@@ -432,6 +434,11 @@ fun SettingsScreen(
                         Card {
                             Text(stringResource(R.string.stt_engine), style = MaterialTheme.typography.titleMedium)
                             VoskModelSection(modelState, onDownloadModel)
+                        }
+                        Card {
+                            SwitchRow(R.string.listening_cues_label, cues, hint = R.string.listening_cues_hint, style = MaterialTheme.typography.titleMedium) { on ->
+                                cues = on; commit()
+                            }
                         }
                         if (modelState == ModelState.Installed) {
                             Card {

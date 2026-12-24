@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 data class VoiceUiState(
     /** The microphone is open (from the start until the final text or an error). */
     val listening: Boolean = false,
+    /** The engine is ready and hears what is said: until then the screen says "Un attimo…", not "Ti ascolto…". */
+    val ready: Boolean = false,
     /** Listening was stopped: the text of what was said is being worked out. */
     val finishing: Boolean = false,
     /** What has been understood so far. */
@@ -37,6 +39,8 @@ class VoiceController(
     private val engine: () -> SpeechToText,
     private val spoken: SpokenOutput,
     private val onUtterance: (String) -> Unit,
+    /** The vibration and the beeps of the microphone opening and closing; none for the dictation keyboard. */
+    private val cues: ListeningCues = ListeningCues.None,
 ) {
     private val _state = MutableStateFlow(VoiceUiState())
     val state: StateFlow<VoiceUiState> = _state
@@ -57,9 +61,16 @@ class VoiceController(
             try {
                 stt.start(endOnSilence = true).collect { event ->
                     when (event) {
-                        SttEvent.Ready -> ready = true
+                        SttEvent.Ready -> {
+                            ready = true
+                            _state.value = _state.value.copy(ready = true)
+                            cues.started()
+                        }
                         is SttEvent.Partial -> _state.value = _state.value.copy(partial = event.text)
-                        SttEvent.Ended -> _state.value = _state.value.copy(finishing = true)
+                        SttEvent.Ended -> {
+                            _state.value = _state.value.copy(finishing = true)
+                            if (ready) cues.ended()
+                        }
                         is SttEvent.Final -> {
                             _state.value = VoiceUiState()
                             onUtterance(event.text)

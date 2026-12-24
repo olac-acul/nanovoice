@@ -50,6 +50,8 @@ data class ChatMessage(
     val earlier: Boolean = false,
     /** Not a message but the line "Nuovo avviso" for this [Alert] ([text] is its title); a tap opens it. */
     val alertId: Long? = null,
+    /** A file of the agent that is not a picture, kept to open with another app or save. */
+    val file: ReceivedFile? = null,
 )
 
 /** Something the person should know about the draft, shown above the field until sent or dismissed. */
@@ -97,6 +99,10 @@ class ChatViewModel(
     private val sheet: Boolean = false,
     /** Time since boot, for the repeat window of the agent's replies; tests replace it (no Android clock there). */
     private val elapsedRealtime: () -> Long = { android.os.SystemClock.elapsedRealtime() },
+    /** The vibration and beeps of listening (see [ListeningCues]); none in tests. */
+    cues: ListeningCues = ListeningCues.None,
+    /** Where the agent's files that are not pictures are kept for the chat; none for the sheet (they go by name). */
+    private val receivedFiles: ReceivedFiles? = null,
 ) : ViewModel() {
     /** The settings, for the screens that depend on them (link previews). */
     val appSettings: StateFlow<AppSettings> get() = settings
@@ -174,7 +180,7 @@ class ChatViewModel(
     }
 
     /** Tap to talk: what is heard becomes a normal message, answered aloud, or the answer to a question of [consent]. */
-    val voice = VoiceController(viewModelScope, { stt }, spokenOutput, ::heard)
+    val voice = VoiceController(viewModelScope, { stt }, spokenOutput, ::heard, cues)
 
     /**
      * The agent's question before a change (a calendar event moved or deleted), shown with Approva and Non approvare, or
@@ -673,11 +679,12 @@ class ChatViewModel(
         quote: String? = null,
         barcode: String? = null,
         failed: Boolean = false,
+        file: ReceivedFile? = null,
     ): Long {
         if (!fromUser) lastReplyAt = elapsedRealtime()
         val id = nextId++
         _messages.update { list ->
-            val all = list + ChatMessage(id, text, fromUser, image, photo, quote = quote, barcode = barcode, failed = failed)
+            val all = list + ChatMessage(id, text, fromUser, image, photo, quote = quote, barcode = barcode, failed = failed, file = file)
             // The photo bytes (for a TinEye search from the bubble) stay for the latest few photos only.
             val keep = all.filter { it.photo != null }.takeLast(MAX_PHOTOS_KEPT).map { it.id }.toSet()
             all.map { if (it.photo != null && it.id !in keep) it.copy(photo = null) else it }
@@ -696,8 +703,12 @@ class ChatViewModel(
     private suspend fun showFile(file: AgentFile) {
         val image = file.image
         val preview = image?.let { withContext(Dispatchers.Default) { Photos.pictureOf(it.bytes) } }
-        if (image != null && preview != null) add("", fromUser = false, image = preview, photo = image)
-        else add(phrases.fileNotShown(file.name, file.tooBig), fromUser = false)
+        val kept = file.document?.let { document -> receivedFiles?.let { withContext(Dispatchers.IO) { it.keep(file.name, document) } } }
+        when {
+            image != null && preview != null -> add("", fromUser = false, image = preview, photo = image)
+            kept != null -> add("", fromUser = false, file = kept)
+            else -> add(phrases.fileNotShown(file.name, file.tooBig), fromUser = false)
+        }
     }
 
     /**

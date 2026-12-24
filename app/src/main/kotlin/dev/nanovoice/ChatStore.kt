@@ -25,7 +25,11 @@ import java.util.Base64
  * [MAX_KEPT] messages in all. "Nuova conversazione" empties it, as it empties the screen. A photo keeps its thumbnail; the photo itself (for TinEye) is not
  * kept. Never in a backup: the app opts out of Android's cloud backup and device transfer.
  */
-class ChatStore(private val file: File) {
+class ChatStore(
+    private val file: File,
+    /** The agent's files the messages show: those no kept message refers to are deleted with each save. */
+    private val received: ReceivedFiles? = null,
+) {
     /** One reading or writing at a time: two saves on the same file could leave it half one, half the other. */
     private val lock = Any()
 
@@ -42,6 +46,7 @@ class ChatStore(private val file: File) {
     }
 
     fun save(messages: List<ChatMessage>): Unit = synchronized(lock) {
+        received?.keepOnly(messages.takeLast(MAX_KEPT).mapNotNull { it.file?.path }.toSet())
         if (messages.isEmpty()) {
             file.delete()
             File(file.parentFile, "${file.name}.bad").delete() // "Cancella i messaggi" leaves nothing behind
@@ -64,12 +69,14 @@ class ChatStore(private val file: File) {
         preview = image?.let { jpeg(it, if (fromUser) 80 else 92) },
         earlier = earlier,
         alertId = alertId,
+        file = file,
     )
 
     private fun StoredMessage.toMessage() = ChatMessage(
         id, text, fromUser,
         image = preview?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() },
         time = time, quote = quote, barcode = barcode, failed = failed, notice = notice, earlier = earlier, alertId = alertId,
+        file = file,
     )
 
     private fun jpeg(image: ImageBitmap, quality: Int): ByteArray = ByteArrayOutputStream().use { out ->
@@ -96,6 +103,7 @@ internal data class StoredMessage(
     val preview: ByteArray? = null,
     val earlier: Boolean = false,
     val alertId: Long? = null,
+    val file: ReceivedFile? = null,
 )
 
 internal fun encodeChat(messages: List<StoredMessage>): String = buildJsonObject {
@@ -113,6 +121,14 @@ internal fun encodeChat(messages: List<StoredMessage>): String = buildJsonObject
             if (m.earlier) put("earlier", true)
             m.alertId?.let { put("alertId", it) }
             m.preview?.let { put("preview", Base64.getEncoder().encodeToString(it)) }
+            m.file?.let { f ->
+                put("file", buildJsonObject {
+                    put("path", f.path)
+                    put("name", f.name)
+                    put("size", f.size)
+                    put("mime", f.mime)
+                })
+            }
         })
     })
 }.toString()
@@ -137,6 +153,14 @@ internal fun decodeChat(text: String): List<StoredMessage> {
             earlier = bool("earlier"),
             alertId = (o["alertId"] as? JsonPrimitive)?.longOrNull,
             preview = str("preview")?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() },
+            file = (o["file"] as? JsonObject)?.let { f ->
+                fun fs(key: String) = (f[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+                val path = fs("path")
+                val name = fs("name")
+                val mime = fs("mime")
+                val size = (f["size"] as? JsonPrimitive)?.longOrNull
+                if (path != null && name != null && mime != null && size != null) ReceivedFile(path, name, size, mime) else null
+            },
         )
     }
 }

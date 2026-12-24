@@ -45,11 +45,13 @@ private const val MIN_NAME_QUERY = 3
 class AndroidActionExecutor(
     context: Context,
     private val phrases: SpokenPhrases,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    /** Asked at every action: the phone's time zone can change while the process lives for days (a flight). */
+    private val clockNow: () -> Clock = ::phoneClock,
     /** The Navidrome account for "riproduci …", from the settings; null when not configured. */
     private val music: () -> MusicAccount? = { null },
 ) : ActionExecutor {
     private val context = context.applicationContext
+    private val clock: Clock get() = clockNow()
 
     override suspend fun execute(action: PhoneAction): ActionResult = when (action) {
         PhoneAction.TellTime -> ActionResult(true, phrases.time(LocalTime.now(clock)))

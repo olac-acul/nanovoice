@@ -26,12 +26,14 @@ class FileInboxTest {
     @Test fun `a file waits for the chat across a restart, and goes once shown`() = runBlocking {
         val png = byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47)
         inbox().receive(AgentFile("grafico.png", AgentImage("image/png", png)))
-        inbox().receive(AgentFile("dati.csv", null))
+        inbox().receive(AgentFile("dati.csv", null, document = dev.nanovoice.agent.AgentDocument("text/csv", "a;b".toByteArray())))
         val again = inbox() // a new process
         val waiting = again.pending.value
         assertEquals(listOf("grafico.png", "dati.csv"), waiting.map { it.file.name })
         assertContentEquals(png, waiting[0].file.image?.bytes)
         assertNull(waiting[1].file.image)
+        assertEquals("text/csv", waiting[1].file.document?.mime)
+        assertContentEquals("a;b".toByteArray(), waiting[1].file.document?.bytes)
         again.remove(waiting[0].id)
         assertEquals(listOf("dati.csv"), inbox().pending.value.map { it.file.name })
         // A new one after a restart comes after the ones waiting.

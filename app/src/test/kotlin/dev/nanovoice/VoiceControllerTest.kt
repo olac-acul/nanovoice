@@ -42,6 +42,23 @@ class VoiceControllerTest {
         assertEquals(1, stt.started)
     }
 
+    @Test fun theCuesSayWhenToSpeakAndWhenTheMicrophoneClosed() = runTest {
+        val said = mutableListOf<String>()
+        val cues = object : ListeningCues {
+            override fun started() { said += "start" }
+            override fun ended() { said += "end" }
+        }
+        val c = VoiceController(backgroundScope, { stt }, spoken, heard::add, cues)
+        c.listen(); runCurrent()
+        assertFalse(c.state.value.ready) // "Un attimo…": the first words would be lost
+        assertEquals(emptyList(), said)
+        stt.events.send(SttEvent.Ready); runCurrent()
+        assertTrue(c.state.value.ready)
+        assertEquals(listOf("start"), said)
+        stt.events.send(SttEvent.Ended); runCurrent()
+        assertEquals(listOf("start", "end"), said)
+    }
+
     @Test fun partialsAreShownThenTheFinalTextIsDelivered() = runTest {
         val c = controller()
         c.listen(); runCurrent()

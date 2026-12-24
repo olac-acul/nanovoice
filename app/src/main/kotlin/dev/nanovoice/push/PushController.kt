@@ -11,7 +11,12 @@ import org.unifiedpush.android.connector.UnifiedPush
  * Registration with a UnifiedPush distributor (e.g. ntfy). The pushes carry no content: they only wake the app, which
  * then connects to the server and receives the actual messages there, so private text never goes through the push server.
  */
-class PushController(private val context: Context, private val settings: SettingsStore) {
+class PushController(
+    private val context: Context,
+    private val settings: SettingsStore,
+    /** What a wake-up push does ([WakeUp]). */
+    private val wakeUp: () -> Unit = {},
+) {
     /** Distributors installed on the phone (package names). */
     fun distributors(): List<String> = UnifiedPush.getDistributors(context)
 
@@ -42,9 +47,10 @@ class PushController(private val context: Context, private val settings: Setting
         Log.w(TAG, "push registration failed: $reason")
     }
 
-    /** A wake-up arrived. The connection to the server is opened by the app itself at startup: nothing else to do. */
+    /** A wake-up arrived: the server has something for the app. Connect now and stay awake until it arrives. */
     fun onWake() {
         Log.i(TAG, "wake-up push received")
+        wakeUp()
     }
 
     private fun clearEndpoint() {

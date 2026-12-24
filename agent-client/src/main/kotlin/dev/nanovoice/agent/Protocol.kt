@@ -23,7 +23,8 @@ internal object Protocol {
         putJsonArray("capabilities") { capabilities.sorted().forEach { add(JsonPrimitive(it)) } }
         put("locale", locale)
         // The pictures the agent sends come with their data: the chat shows them.
-        putJsonArray("shows") { add(JsonPrimitive("image")) }
+        // And the other files (a PDF, a table): kept in the chat, to open with another app or save.
+        putJsonArray("shows") { add(JsonPrimitive("image")); add(JsonPrimitive("file")) }
     }.toString()
 
     fun message(session: String, id: String, text: String, image: AgentImage? = null) = buildJsonObject {
@@ -102,8 +103,9 @@ internal object Protocol {
                 val mime = str("mime")
                 val data = str("data")?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
                 val image = if (mime != null && data != null && mime in PICTURE_TYPES) AgentImage(mime, data) else null
+                val document = if (mime != null && data != null && mime !in PICTURE_TYPES) AgentDocument(mime, data) else null
                 val tooBig = str("reason") == "size"
-                ServerMessage.File(str("reply_to"), AgentFile(name, image, tooBig))
+                ServerMessage.File(str("reply_to"), AgentFile(name, image, tooBig, document))
             }
             else -> null
         }
