@@ -463,6 +463,8 @@ fun SettingsScreen(
                         Card {
                             Text(statusLabel(status), style = MaterialTheme.typography.titleMedium)
                             // The server set but not answering: what to try first, before the pairing and the address.
+                            // Refused token: the network is fine, the pairing below is the fix.
+                            if (status == AgentStatus.Unauthorized) Hint(R.string.server_unauthorized_help)
                             if (status == AgentStatus.Disconnected || status == AgentStatus.NeedsVpn) {
                                 Hint(if (status == AgentStatus.NeedsVpn) R.string.server_needs_vpn_help else R.string.server_unreachable_help)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -903,6 +905,7 @@ fun statusLabel(status: AgentStatus): String = stringResource(
         AgentStatus.Connecting -> R.string.status_connecting
         AgentStatus.Connected -> R.string.status_connected
         AgentStatus.NeedsVpn -> R.string.status_needs_vpn
+        AgentStatus.Unauthorized -> R.string.status_unauthorized
     },
 )
 

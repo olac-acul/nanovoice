@@ -491,6 +491,33 @@ class OkHttpAgentClientTest {
         assertEquals(kotlinx.serialization.json.JsonNull, frame["url"])
     }
 
+    @Test fun aRefusedTokenSaysToPairAgainNotThatTheServerIsUnreachable() {
+        server.enqueue(MockResponse.Builder().code(401).build())
+        server.start()
+        val c = OkHttpAgentClient(
+            AgentConfig(wsUrl(), "tok", setOf("set_timer"), initialBackoffMs = 50, maxBackoffMs = 60_000),
+            scope,
+            ActionHandler { _, _, _ -> ActionOutcome(true, "") },
+        ).also { it.start() }
+        runBlocking { withTimeout(5_000) { c.state.first { it == ConnectionState.Unauthorized } } }
+        assertEquals(listOf<AgentEvent>(AgentEvent.Error(TOKEN_REFUSED)), runBlocking { c.ask("ciao").toList() })
+        Thread.sleep(300)
+        assertEquals(1, server.requestCount) // the same token is not sent again every few milliseconds
+        c.stop()
+    }
+
+    @Test fun aTokenChangedOnThePanelEndsTheConnectionAsRefused() {
+        val c = client()
+        val ws = serverSocket()
+        nextRaw() // hello
+        waitConnected(c)
+        val open = scope.async { c.ask("prima").toList() }
+        next() // that message
+        ws.close(4401, "token changed")
+        assertEquals(listOf<AgentEvent>(AgentEvent.Error(TOKEN_REFUSED)), runBlocking { open.await() })
+        runBlocking { withTimeout(5_000) { c.state.first { it == ConnectionState.Unauthorized } } }
+    }
+
     @Test fun aCleartextServerWaitsForAVpn() {
         val c = client(cleartextAllowed = { false })
         runBlocking { withTimeout(5_000) { c.state.first { it == ConnectionState.Blocked } } }

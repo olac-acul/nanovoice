@@ -596,6 +596,7 @@ private fun StatusBanner(status: AgentStatus, onCheck: () -> Unit, onOpenVpn: ()
     val (title, body, action) = when (status) {
         AgentStatus.Disconnected -> Triple(R.string.banner_unreachable, R.string.banner_local_only, R.string.banner_check)
         AgentStatus.NeedsVpn -> Triple(R.string.banner_needs_vpn, R.string.banner_local_only, R.string.banner_open_vpn)
+        AgentStatus.Unauthorized -> Triple(R.string.banner_unauthorized, R.string.banner_local_only, R.string.banner_pair_again)
         AgentStatus.NotConfigured -> Triple(R.string.banner_not_configured, R.string.banner_local_only, R.string.banner_configure)
         else -> return
     }

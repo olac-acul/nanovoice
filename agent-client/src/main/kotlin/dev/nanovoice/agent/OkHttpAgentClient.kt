@@ -142,7 +142,8 @@ class OkHttpAgentClient(
     override fun ask(text: String, image: AgentImage?): Flow<AgentEvent> = flow {
         val ws = socket.takeIf { _state.value == ConnectionState.Connected }
         if (ws == null) {
-            emit(AgentEvent.Error(protocolRefusal ?: "Server non raggiungibile."))
+            val why = if (_state.value == ConnectionState.Unauthorized) TOKEN_REFUSED else protocolRefusal
+            emit(AgentEvent.Error(why ?: "Server non raggiungibile."))
             return@flow
         }
         val id = "m${counter.incrementAndGet()}"
@@ -194,6 +195,8 @@ class OkHttpAgentClient(
             }
             _state.value = ConnectionState.Connecting
             val closed = CompletableDeferred<Unit>()
+            // The server answered the upgrade with 401, or closed with 4401 (the token was changed on the panel).
+            var refused = false
             var opened = false
             var openedAt = 0L
             val request = runCatching {
@@ -220,14 +223,17 @@ class OkHttpAgentClient(
                 override fun onMessage(webSocket: WebSocket, text: String) = handle(webSocket, text)
 
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                    if (code == TOKEN_CHANGED_CLOSE) refused = true
                     webSocket.close(code, reason)
                 }
 
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    if (code == TOKEN_CHANGED_CLOSE) refused = true
                     closed.complete(Unit)
                 }
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    if (response?.code == 401) refused = true
                     closed.complete(Unit)
                 }
             })
@@ -237,8 +243,13 @@ class OkHttpAgentClient(
                 ws.cancel()
                 if (socket === ws) socket = null
             }
-            _state.value = ConnectionState.Disconnected
-            failPending("connessione persa")
+            _state.value = if (refused) ConnectionState.Unauthorized else ConnectionState.Disconnected
+            failPending(if (refused) TOKEN_REFUSED else "connessione persa")
+            if (refused) {
+                // The same token is refused again at once: try again only at the longest wait (or when asked).
+                backoff = if (pause(config.maxBackoffMs)) config.initialBackoffMs else config.maxBackoffMs
+                continue
+            }
             // Back to the short wait only after a connection that lasted: one closed at once (a refused protocol, two
             // phones with the same token replacing each other) keeps backing off instead of reconnecting every second.
             if (opened && System.nanoTime() - openedAt >= STABLE_CONNECTION_NANOS) backoff = config.initialBackoffMs
@@ -330,6 +341,8 @@ class OkHttpAgentClient(
         /** A connection that stayed up this long resets the reconnect wait to its shortest. */
         const val STABLE_CONNECTION_NANOS = 30_000_000_000L
         const val BLOCKED_RECHECK_MS = 3_000L
+        /** The close code of the server when the token of the connection was changed on the panel. */
+        const val TOKEN_CHANGED_CLOSE = 4401
         const val UNSUPPORTED_PROTOCOL = "unsupported protocol"
         val FATAL_ERROR_PREFIXES = arrayOf("hello required", UNSUPPORTED_PROTOCOL)
     }

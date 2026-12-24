@@ -25,7 +25,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-enum class AgentStatus { NotConfigured, Disconnected, Connecting, Connected, NeedsVpn }
+/** [Unauthorized]: the server answered but refused the token; pairing again fixes it. */
+enum class AgentStatus { NotConfigured, Disconnected, Connecting, Connected, NeedsVpn, Unauthorized }
 
 /** What the phone is connected through. */
 data class NetworkNow(val vpn: Boolean, val wifi: Boolean)
@@ -111,7 +112,7 @@ class AgentConnection(
                             // Once an attempt failed, the next ones (every few seconds, each up to 10 s) do not show
                             // "connecting" again: the screen keeps saying what is wrong until it connects.
                             val next = state.toStatus(url)
-                            val failed = _status.value == AgentStatus.Disconnected || _status.value == AgentStatus.NeedsVpn
+                            val failed = _status.value in FAILED
                             _status.value = if (next == AgentStatus.Connecting && failed) _status.value else next
                         }
                     }
@@ -150,5 +151,10 @@ class AgentConnection(
         ConnectionState.Connecting -> AgentStatus.Connecting
         ConnectionState.Connected -> AgentStatus.Connected
         ConnectionState.Blocked -> AgentStatus.NeedsVpn
+        ConnectionState.Unauthorized -> AgentStatus.Unauthorized
+    }
+
+    private companion object {
+        val FAILED = setOf(AgentStatus.Disconnected, AgentStatus.NeedsVpn, AgentStatus.Unauthorized)
     }
 }

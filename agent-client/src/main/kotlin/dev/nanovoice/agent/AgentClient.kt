@@ -7,8 +7,16 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
 
-/** [Blocked]: a plain ws:// server while no VPN is up; nothing is sent until one is. */
-enum class ConnectionState { Disconnected, Connecting, Connected, Blocked }
+/**
+ * [Blocked]: a plain ws:// server while no VPN is up; nothing is sent until one is. [Unauthorized]: the server answered
+ * but refused the token (changed on the panel, or the phone paired again elsewhere): pairing again is the fix, not the
+ * network. The client still tries now and then, in case the old token comes back.
+ */
+enum class ConnectionState { Disconnected, Connecting, Connected, Blocked, Unauthorized }
+
+/** What the person reads when the server refused the token. */
+const val TOKEN_REFUSED = "Il server ha rifiutato il collegamento: riabbina il telefono con il QR del pannello (Impostazioni > Server)."
+
 
 /** What the agent says in reply to one user message. A flow ends after [Done] or [Error]. */
 sealed interface AgentEvent {

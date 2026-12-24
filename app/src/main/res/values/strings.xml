@@ -146,6 +146,10 @@
     <string name="banner_configure">Configura</string>
     <string name="preview_show">Anteprima di %1$s</string>
     <string name="status_needs_vpn">Serve la VPN per raggiungere l\'assistente</string>
+    <string name="status_unauthorized">L\'assistente ha rifiutato il collegamento: riabbina il telefono</string>
+    <string name="banner_unauthorized">Il collegamento va rifatto</string>
+    <string name="banner_pair_again">Riabbina</string>
+    <string name="server_unauthorized_help">Il server risponde ma non accetta più il codice di questo telefono: forse è stato cambiato dal pannello, o il telefono è stato abbinato di nuovo altrove. Nel pannello di gestione apri la pagina «Phone», premi «Pair the app with a QR code» e inquadra il codice con «Scansiona il QR del pannello» qui sotto.</string>
     <string name="token_invalid">Il token può contenere solo lettere, cifre e simboli, senza spazi.</string>
     <string name="voice_hold">Tocca il cerchio per parlare</string>
     <string name="voice_listening_tap">Ti ascolto…</string>
