@@ -47,7 +47,23 @@ class AppContainer(context: Context) {
 
     private val locale = Locale.ITALIAN
     val phrases = ItalianPhrases
-    private val executor = AndroidActionExecutor(context, phrases, music = { settingsStore.settings.value.musicAccount() })
+    private val executor = AndroidActionExecutor(
+        context, phrases,
+        music = { settingsStore.settings.value.musicAccount() },
+        gate = object : dev.nanovoice.actions.LaunchGate {
+            override fun blocked(): Boolean {
+                // No such rule before Android 10.
+                if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
+                return dev.nanovoice.actions.LaunchGate.blocked(android.os.Build.VERSION.SDK_INT, notifier.appInForeground(), assistantRole())
+            }
+
+            @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.Q)
+            private fun assistantRole() = context.getSystemService(android.app.role.RoleManager::class.java)
+                ?.isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT) == true
+
+            override fun offer(what: String, intent: android.content.Intent) = notifier.showActionToFinish(what, intent)
+        },
+    )
 
     val settingsStore: SettingsStore = SecureSettingsStore(context)
 

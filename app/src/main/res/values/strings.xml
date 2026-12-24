@@ -150,6 +150,7 @@
     <string name="banner_unauthorized">Il collegamento va rifatto</string>
     <string name="banner_pair_again">Riabbina</string>
     <string name="msg_failed_label">Non riuscita</string>
+    <string name="notif_tap_to_finish">Tocca per completare</string>
     <string name="file_from_agent">File dell\'assistente · %1$s</string>
     <string name="file_open">Apri</string>
     <string name="file_save">Salva</string>

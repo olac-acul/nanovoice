@@ -155,6 +155,26 @@ object ItalianPhrases : SpokenPhrases {
     override val noteWritten = "Ho scritto la nota in Notes."
     override val noNotesApp = "Nextcloud Notes non è installato."
     override val requestInterrupted = "Risposta interrotta."
+    override fun toFinish(action: dev.nanovoice.core.PhoneAction): String = when (action) {
+        is dev.nanovoice.core.PhoneAction.SetTimer -> "Timer di ${spokenDuration(action.duration)}"
+        is dev.nanovoice.core.PhoneAction.SetAlarm -> "Sveglia ${alarmTimeWords(action.hour, action.minute)}"
+        dev.nanovoice.core.PhoneAction.StopTimer -> "Ferma il timer"
+        is dev.nanovoice.core.PhoneAction.StopAlarm -> "Ferma la sveglia"
+        is dev.nanovoice.core.PhoneAction.SnoozeAlarm -> "Posticipa la sveglia"
+        is dev.nanovoice.core.PhoneAction.OpenApp -> "Apri ${action.name}"
+        is dev.nanovoice.core.PhoneAction.Call -> "Componi il numero di ${action.target}"
+        is dev.nanovoice.core.PhoneAction.Navigate -> "Indicazioni per ${action.destination}"
+        is dev.nanovoice.core.PhoneAction.OpenUrl -> "Apri il link"
+        is dev.nanovoice.core.PhoneAction.SmsDraft -> action.to?.takeIf { it.isNotBlank() }?.let { "Messaggio per $it" } ?: "Messaggio da mandare"
+        is dev.nanovoice.core.PhoneAction.SignalDraft -> "Messaggio su Signal"
+        is dev.nanovoice.core.PhoneAction.Note -> "Nota in Notes"
+        is dev.nanovoice.core.PhoneAction.CalendarDraft -> "Evento «${action.title}»"
+        else -> "Richiesta all'assistente"
+    }
+    override fun finishFromNotification(offered: Boolean) =
+        "Non fatto: NanoVoice era in secondo piano e non è l'assistente predefinito del telefono, quindi Android non le " +
+            "lascia aprire altre app. " +
+            if (offered) "Ho messo una notifica: toccandola si completa." else "Apri NanoVoice e chiedimelo di nuovo."
     override fun fileNotShown(name: String, tooBig: Boolean) =
         if (tooBig) "L'assistente ha mandato il file «$name», troppo grande per l'app: chiedigli di mandartelo in un altro modo." else "L'assistente ha mandato il file «$name», che l'app non può aprire."
     // None masculine or feminine: the app does not know who is using it. Statements, not questions to answer: the line

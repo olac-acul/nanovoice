@@ -108,6 +108,10 @@ interface SpokenPhrases {
 
     /** Shown in place of a file the agent sent that the chat cannot show: one it cannot open, or a picture [tooBig]. */
     fun fileNotShown(name: String, tooBig: Boolean): String
+    /** What a notification to tap finishes ("Timer di dieci minuti"), when Android kept NanoVoice from opening the app. */
+    fun toFinish(action: dev.nanovoice.core.PhoneAction): String
+    /** For the agent: the action was not done because NanoVoice was in the background; [offered] a notification to tap. */
+    fun finishFromNotification(offered: Boolean): String
 
     /** Every phrase that never changes, to be synthesized in advance. */
     val fixedPhrases: List<String>

@@ -39,6 +39,16 @@ class Notifier(private val context: Context) {
         context.getString(if (file.image != null) R.string.notif_agent_picture else R.string.notif_agent_file, file.name),
     )
 
+    /**
+     * An action Android did not let NanoVoice start from the background (a timer, a link): a tap starts it, since a
+     * notification's tap may open another app. False when notifications are off.
+     */
+    fun showActionToFinish(what: String, intent: android.content.Intent): Boolean {
+        if (!canNotify()) return false
+        show(what, intent, nextId.getAndIncrement(), title = context.getString(R.string.notif_tap_to_finish))
+        return true
+    }
+
     /** An alert: its title over its text; a tap opens it in "Avvisi". Taken away once it is read in the app. */
     fun showAlert(alert: Alert) =
         show(alert.text, MainActivity.openAlertIntent(context, alert.id), ALERT_IDS + alert.id.toInt(), title = alert.title)

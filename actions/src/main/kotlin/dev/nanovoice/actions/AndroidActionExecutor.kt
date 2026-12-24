@@ -49,11 +49,33 @@ class AndroidActionExecutor(
     private val clockNow: () -> Clock = ::phoneClock,
     /** The Navidrome account for "riproduci …", from the settings; null when not configured. */
     private val music: () -> MusicAccount? = { null },
+    /** Whether Android would drop a start of another app now, and the notification offered instead (see [LaunchGate]). */
+    private val gate: LaunchGate = LaunchGate.Never,
 ) : ActionExecutor {
     private val context = context.applicationContext
     private val clock: Clock get() = clockNow()
 
-    override suspend fun execute(action: PhoneAction): ActionResult = when (action) {
+    override suspend fun execute(action: PhoneAction): ActionResult = try {
+        perform(action)
+    } catch (blocked: InBackground) {
+        // Never "done" for what Android dropped: the person gets a notification that does it with a tap.
+        ActionResult(false, phrases.finishFromNotification(gate.offer(phrases.toFinish(action), blocked.intent)))
+    }
+
+    /** Thrown by [startOther] instead of a start Android would drop without an error. */
+    private class InBackground(val intent: Intent) : RuntimeException()
+
+    /**
+     * Starts an activity of another app. From Android 10 a start made while no screen of NanoVoice is visible is
+     * dropped without an error, unless NanoVoice is the phone's assistant (verified on a Pixel 8 with Android 17:
+     * allowed, BAL_ALLOW_TOKEN): the action would be said done and not be. Then it throws [InBackground].
+     */
+    private fun startOther(intent: Intent) {
+        if (gate.blocked()) throw InBackground(intent)
+        context.startActivity(intent)
+    }
+
+    private suspend fun perform(action: PhoneAction): ActionResult = when (action) {
         PhoneAction.TellTime -> ActionResult(true, phrases.time(LocalTime.now(clock)))
         PhoneAction.TellDate -> ActionResult(true, phrases.date(LocalDate.now(clock)))
         is PhoneAction.SetTimer -> setTimer(action.duration)
@@ -234,7 +256,7 @@ class AndroidActionExecutor(
             .putExtra(Intent.EXTRA_TEXT, action.text)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
-            context.startActivity(intent)
+            startOther(intent)
             ActionResult(true, phrases.signalDraft(action.to?.trim()?.takeIf { it.isNotEmpty() }))
         } catch (_: ActivityNotFoundException) {
             ActionResult(false, phrases.noSignal)
@@ -257,7 +279,7 @@ class AndroidActionExecutor(
         // brings that task back and drops this text.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) intent.setIdentifier("note-${System.nanoTime()}")
         return try {
-            context.startActivity(intent)
+            startOther(intent)
             ActionResult(true, phrases.noteWritten)
         } catch (_: ActivityNotFoundException) {
             ActionResult(false, phrases.noNotesApp)
@@ -304,7 +326,7 @@ class AndroidActionExecutor(
     }
 
     private fun view(uri: Uri, done: String, missing: String): ActionResult = try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startOther(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         ActionResult(true, done)
     } catch (_: ActivityNotFoundException) {
         ActionResult(false, missing)
@@ -338,7 +360,7 @@ class AndroidActionExecutor(
             .putExtra("sms_body", action.text)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
-            context.startActivity(intent)
+            startOther(intent)
             ActionResult(true, phrases.smsDraft(name ?: number.takeIf { it.isNotEmpty() }))
         } catch (_: ActivityNotFoundException) {
             ActionResult(false, phrases.noMessagingApp)
@@ -360,7 +382,7 @@ class AndroidActionExecutor(
             .apply { action.location?.let { putExtra(CalendarContract.Events.EVENT_LOCATION, it) } }
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
-            context.startActivity(intent)
+            startOther(intent)
             ActionResult(true, phrases.calendarDraft(action.title))
         } catch (_: ActivityNotFoundException) {
             ActionResult(false, phrases.noCalendarApp)
@@ -388,7 +410,7 @@ class AndroidActionExecutor(
         val launch = pm.getLaunchIntentForPackage(app.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             ?: return@withContext ActionResult(false, phrases.appNotFound(query))
         try {
-            context.startActivity(launch)
+            startOther(launch)
             ActionResult(true, phrases.openingApp(app.label))
         } catch (_: ActivityNotFoundException) {
             ActionResult(false, phrases.appNotFound(query))
@@ -437,7 +459,7 @@ class AndroidActionExecutor(
     }
 
     private fun dial(number: String, spoken: String): ActionResult = try {
-        context.startActivity(
+        startOther(
             Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
         ActionResult(true, spoken)
@@ -452,7 +474,7 @@ class AndroidActionExecutor(
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
-            context.startActivity(intent)
+            startOther(intent)
             // The clock app rings at the next occurrence of the time: "domani" is wrong if it is still ahead today.
             val ringsToday = action.tomorrow && LocalTime.of(action.hour, action.minute).isAfter(LocalTime.now(clock))
             ActionResult(true, phrases.alarmSet(action.hour, action.minute, ringsToday))
@@ -471,7 +493,7 @@ class AndroidActionExecutor(
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
-            context.startActivity(intent)
+            startOther(intent)
             ActionResult(true, phrases.timerSet(duration))
         } catch (_: ActivityNotFoundException) {
             ActionResult(false, phrases.timerNoApp)
@@ -490,7 +512,7 @@ class AndroidActionExecutor(
     }.getOrDefault(false)
 
     private fun startClock(intent: Intent): Boolean = try {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startOther(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (_: ActivityNotFoundException) {
         false
