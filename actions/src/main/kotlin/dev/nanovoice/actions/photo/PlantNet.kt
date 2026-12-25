@@ -45,7 +45,7 @@ object PlantNet {
                 when (val code = conn.responseCode) {
                     200 -> conn.inputStream.use { describe(parse(it.readCapped("Pl@ntNet").decodeToString())) }
                     404 -> "Pl@ntNet non ha riconosciuto nessuna pianta nella foto."
-                    401, 403 -> error("la chiave Pl@ntNet non è valida (Impostazioni → Foto)")
+                    401, 403 -> error("la chiave Pl@ntNet non è valida (Impostazioni → Foto e codici)")
                     429 -> error("i riconoscimenti gratuiti di oggi su Pl@ntNet sono finiti")
                     else -> error("Pl@ntNet ha risposto con l'errore $code")
                 }

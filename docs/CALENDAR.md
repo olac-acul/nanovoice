@@ -12,7 +12,7 @@ cancellazione reale e la loro sincronizzazione con DAVx5: la prova è descritta 
 Lato server servono gli strumenti `phone_calendar_update` e `phone_calendar_delete` della skill `add-voice`
 (testbed `../nanoclaw-testbed/upstream`, `container/agent-runner/src/mcp-tools/phone.ts`), la sezione "Modificare o
 cancellare eventi del calendario" delle istruzioni del canale voce e il percorso dell'interruttore in `voice.ts`
-("Impostazioni → Permessi → Letture per l'agente → Modifiche al calendario"). Si pubblicano come gli altri
+("Impostazioni → Cosa può fare sul telefono → Letture per l'assistente → Modifiche al calendario"). Si pubblicano come gli altri
 aggiornamenti della skill: copia dei file, sostituzione della sola sezione "Canale voce" delle istruzioni del gruppo,
 `pnpm run build`, riavvio del servizio e `ncl groups restart` per caricare i nuovi strumenti.
 
@@ -30,7 +30,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 adb shell cmd package compile -m speed -f dev.nanovoice
 ```
 
-1. In Impostazioni → Permessi → Letture per l'agente attivare **Modifiche al calendario** e concedere lettura e scrittura. Si attiva anche la lettura.
+1. In Impostazioni → Cosa può fare sul telefono → Letture per l'assistente attivare **Modifiche al calendario** e concedere lettura e scrittura. Si attiva anche la lettura.
 2. Creare nell'app Calendario un evento singolo di prova, in un calendario modificabile, con titolo, luogo e durata noti.
 3. Chiedere gli eventi del giorno. Verificare che l'agente riceva un `event_id` e usi quello per la modifica.
 4. Chiedere di spostare l'evento cambiando solo l'inizio. Controllare nella scheda evento originale, nuovi orari e durata;

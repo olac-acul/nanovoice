@@ -121,7 +121,7 @@ aperta; con il telefono bloccato sono disponibili solo ora, data, timer e svegli
 
 ### Modificare il calendario
 
-In **Impostazioni → Cosa può fare sul telefono → Letture per l'agente → Modifiche al calendario** si abilitano le modifiche e si concedono lettura e scrittura.
+In **Impostazioni → Cosa può fare sul telefono → Letture per l'assistente → Modifiche al calendario** si abilitano le modifiche e si concedono lettura e scrittura.
 L'interruttore è spento per impostazione predefinita e abilita anche la lettura. L'agente legge prima gli eventi con
 `phone_calendar_read`, che restituisce gli `event_id`, poi usa `phone_calendar_update` o `phone_calendar_delete`.
 Il telefono mostra i dati reali e i nuovi valori in una scheda Approva / Non approvare, letta anche a voce dopo una

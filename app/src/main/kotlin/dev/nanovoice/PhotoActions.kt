@@ -24,7 +24,7 @@ class PhotoActions(private val context: Context, private val plantNetKey: () -> 
             val key = plantNetKey().trim()
             when {
                 photo == null -> ActionOutcome(false, NO_PHOTO)
-                key.isEmpty() -> ActionOutcome(false, "manca la chiave di Pl@ntNet: si inserisce nell'app in Impostazioni → Foto")
+                key.isEmpty() -> ActionOutcome(false, "manca la chiave di Pl@ntNet: si inserisce nell'app in Impostazioni → Foto e codici → Chiave API Pl@ntNet")
                 else -> PlantNet.identify(key, photo.bytes, args.text("organ") ?: "auto").outcome("Pl@ntNet")
             }
         }
